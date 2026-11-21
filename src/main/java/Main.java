@@ -41,6 +41,6 @@ void main(){
     board.print();
     board.move(8, 5, 8, 4);
     board.print();
-    board.move(8, 4, 6, 4);
+    board.move(8, 4, 7, 3);
     board.print();
 }

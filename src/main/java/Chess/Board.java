@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Objects;
 
 public class Board {
-    String turn = "White";
     Piece[][] board;
     List<Piece> piecesWhite = new ArrayList<>();
     List<Piece> piecesBlack = new ArrayList<>();
@@ -82,20 +81,27 @@ public class Board {
             throw new IllegalArgumentException("Нельзя ходить из пустого поля");
         }
 
-        /*if (!figure.color.equals(turn)){
-            throw new IllegalArgumentException("Ход другой команды");
-        }*/
-
         if (!isMovePossible(rankStart, fileStart, rankFinal, fileFinal)){
             throw new IllegalArgumentException("Невозможный ход");
         }
 
+        Piece target = board[rankFinal - 1][fileFinal - 1];
+        if (!isBlank(target)) {
+            if (target.color.equals("White")){
+                piecesWhite.remove(target);
+            }
+            else piecesBlack.remove(target);
+        }
+
         board[rankStart - 1][fileStart - 1] = new BlankSquare(rankStart, fileStart, "");
-        placePiece(figure.getClass(), rankFinal, fileFinal, figure.color);
-        changeTurn();
+
+        board[rankFinal - 1][fileFinal - 1] = figure;
+
+        figure.rank = rankFinal;
+        figure.file = fileFinal;
     }
 
-    private boolean isMovePossible(int rankStart, int fileStart, int rankFinal, int fileFinal){
+    boolean isMovePossible(int rankStart, int fileStart, int rankFinal, int fileFinal){
         Piece figure = board[rankStart - 1][fileStart - 1];
 
         if(figure.getClass() == Pawn.class){
@@ -177,10 +183,69 @@ public class Board {
     }
 
 
+    Piece makeTemporaryMove(int rankStart, int fileStart, int rankFinal, int fileFinal){
+        Piece movedPiece = board[rankStart - 1][fileStart - 1];
+        Piece capturedPiece = board[rankFinal - 1][fileFinal - 1];
+
+        board[rankFinal - 1][fileFinal - 1] = movedPiece;
+        movedPiece.rank = rankFinal;
+        movedPiece.file = fileFinal;
+
+        board[rankStart - 1][fileStart - 1] = new BlankSquare(rankStart, fileStart, "");
+
+        if (!isBlank(capturedPiece)) {
+            if (capturedPiece.color.equals("White")){
+                piecesWhite.remove(capturedPiece);
+            } else {
+                piecesBlack.remove(capturedPiece);
+            }
+        }
+
+        return capturedPiece;
+    }
+
+    void undoTemporaryMove(int rankStart, int fileStart, int rankFinal, int fileFinal, Piece capturedPiece) {
+        Piece movingPiece = board[rankFinal - 1][fileFinal - 1];
+
+        board[rankStart - 1][fileStart - 1] = movingPiece;
+        movingPiece.rank = rankStart;
+        movingPiece.file = fileStart;
+
+        board[rankFinal - 1][fileFinal - 1] = capturedPiece;
+
+        if (!isBlank(capturedPiece)) {
+            if (capturedPiece.color.equals("White")){
+                piecesWhite.add(capturedPiece);
+            } else {
+                piecesBlack.add(capturedPiece);
+            }
+        }
+    }
+
+    boolean isKingInCheck(String kingColor) {
+        int[] kingSquare = getKingSquare(kingColor);
+        List<Piece> enemyPieces;
+
+        if (kingColor.equals("White")){
+            String enemyColor = "Black";
+            enemyPieces = piecesBlack;
+        } else {
+            String enemyColor = "White";
+            enemyPieces = piecesWhite;
+        }
+
+        for (Piece enemy : enemyPieces) {
+            if (isMovePossible(enemy.rank, enemy.file, kingSquare[0], kingSquare[1])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 
     private boolean isBlank(int rank, int file){
         if (rank < 1 || rank > 8 || file < 1 || file >8){
-            throw new IllegalArgumentException("Координаты клетки за пределами доски");
+            throw new IllegalArgumentException("Координаты фигуры должны быть между 1 и 8 включительно");
         }
 
         return board[rank - 1][file - 1].getClass() == BlankSquare.class;
@@ -192,6 +257,10 @@ public class Board {
         }
 
         return board[square[0] - 1][square[1] - 1].getClass() == BlankSquare.class;
+    }
+
+    private boolean isBlank(Piece piece){
+        return piece.getClass() == BlankSquare.class;
     }
 
     public void placePiece(Class<? extends Piece> piece, int rank, int file, String color){
@@ -227,28 +296,48 @@ public class Board {
         }
     }
 
+    private int[] getKingSquare(String color){
+        if (color.equals("White")){
+            for (Piece piece : piecesWhite){
+                if (piece.getClass() == King.class){
+                    return new int[]{piece.rank, piece.file};
+                }
+            }
+        }
+
+        if (color.equals("Black")){
+            for (Piece piece : piecesBlack){
+                if (piece.getClass() == King.class){
+                    return new int[]{piece.rank, piece.file};
+                }
+            }
+        }
+
+        throw new IllegalArgumentException("Король не найден на доске");
+    }
+
     private boolean hasKingOnBoard(String color){
         if (!Objects.equals(color, "Black") && !Objects.equals(color, "White")){
             throw new IllegalArgumentException("Фигура может быть только белого или чёрного цвета");
         }
 
-        for (int i = 0; i < 8; i++){
-            for (int j = 0; j < 8; j++){
-                if (board[i][j].getClass() == King.class && board[i][j].color == color){
+        if (color.equals("White")){
+            for (Piece piece : piecesWhite){
+                if (piece.getClass() == King.class){
+                    return true;
+                }
+            }
+        }
+
+        if (color.equals("Black")){
+            for (Piece piece : piecesBlack){
+                if (piece.getClass() == King.class){
                     return true;
                 }
             }
         }
 
         return false;
-    }
-
-    private void changeTurn(){
-        if (turn.equals("White")){
-            turn = "Black";
-        }else{
-            turn = "White";
-        }
     }
 
     public void print(){
