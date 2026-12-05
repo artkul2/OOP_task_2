@@ -71,6 +71,29 @@ public class Board {
             throw new IllegalArgumentException("Невозможный ход");
         }
 
+        if (isCastlingAttempt(rankStart, fileStart, rankFinal, fileFinal)) {
+            boolean kingSide = fileFinal == 7;
+            int rookFile = kingSide ? 8 : 1;
+            int newRookFile = kingSide ? 6 : 4;
+
+            Piece rook = getPiece(rankStart, rookFile);
+
+            setBlank(rankStart, fileStart);
+            setBlank(rankStart, rookFile);
+
+            setPiece(rankFinal, fileFinal, piece);
+            piece.rank = rankFinal;
+            piece.file = fileFinal;
+
+            setPiece(rankStart, newRookFile, rook);
+            rook.rank = rankStart;
+            rook.file = newRookFile;
+
+            piece.hasMoved = true;
+            rook.hasMoved = true;
+            return;
+        }
+
         Piece target = getPiece(rankFinal, fileFinal);
         if (!isBlank(target)) {
             if (target.color.equals("White")){
@@ -85,6 +108,7 @@ public class Board {
 
         piece.rank = rankFinal;
         piece.file = fileFinal;
+        piece.hasMoved = true;
     }
 
     boolean isMovePossible(int rankStart, int fileStart, int rankFinal, int fileFinal){
@@ -93,6 +117,10 @@ public class Board {
         }
         if (getPiece(rankStart, fileStart).getClass() == BlankSquare.class) {
             return false;
+        }
+
+        if (isCastlingAttempt(rankStart, fileStart, rankFinal, fileFinal)) {
+            return isCastlingPossible(rankStart, fileStart, rankFinal, fileFinal);
         }
 
         if(!isMoveGeometricallyPossible(rankStart, fileStart, rankFinal, fileFinal)){
@@ -207,6 +235,12 @@ public class Board {
                         return true;
                     }
                 }
+
+                if (piece.getClass() == King.class) {
+                    if (isMovePossible(piece.rank, piece.file, piece.rank, 7) || isMovePossible(piece.rank, piece.file, piece.rank, 3)) {
+                        return true;
+                    }
+                }
             }
         }
 
@@ -255,22 +289,8 @@ public class Board {
 
     boolean isKingInCheck(String kingColor) {
         int[] kingSquare = getKingSquare(kingColor);
-        List<Piece> enemyPieces;
-
-        if (kingColor.equals("White")){
-            String enemyColor = "Black";
-            enemyPieces = piecesBlack;
-        } else {
-            String enemyColor = "White";
-            enemyPieces = piecesWhite;
-        }
-
-        for (Piece enemy : enemyPieces) {
-            if (isMoveGeometricallyPossible(enemy.rank, enemy.file, kingSquare[0], kingSquare[1])) {
-                return true;
-            }
-        }
-        return false;
+        String enemyColor = kingColor.equals("White") ? "Black" : "White";
+        return isSquareAttacked(kingSquare[0], kingSquare[1], enemyColor);
     }
 
 
@@ -333,6 +353,111 @@ public class Board {
         if (Objects.equals(color, "Black")){
             piecesBlack.add(getPiece(rank, file));
         }
+    }
+
+    boolean isSquareAttacked(int rank, int file, String byColor) {
+        List<Piece> enemies = byColor.equals("White") ? piecesWhite : piecesBlack;
+
+        for (Piece p : enemies) {
+            if (p.getClass() == Pawn.class || p.getClass() == Knight.class || p.getClass() == King.class) {
+                if (p.isAttackingSquare(rank, file)) {
+                    return true;
+                }
+            }
+
+            if (p.getClass() == Bishop.class) {
+                Bishop b = (Bishop) p;
+                if (b.isAttackingSquare(rank, file) && pathIsClear(b.pathToSquare(rank, file))) {
+                    return true;
+                }
+            }
+
+            if (p.getClass() == Rook.class) {
+                Rook r = (Rook) p;
+                if (r.isAttackingSquare(rank, file) && pathIsClear(r.pathToSquare(rank, file))) {
+                    return true;
+                }
+            }
+
+            if (p.getClass() == Queen.class) {
+                Queen q = (Queen) p;
+                if (q.isAttackingSquare(rank, file) && pathIsClear(q.pathToSquare(rank, file))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean pathIsClear(List<int[]> path) {
+        for (int[] square : path) {
+            if (!isBlank(square)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isCastlingAttempt(int rankStart, int fileStart, int rankFinal, int fileFinal) {
+        Piece piece = getPiece(rankStart, fileStart);
+        return piece.getClass() == King.class && rankStart == rankFinal && Math.abs(fileFinal - fileStart) == 2;
+    }
+
+    private boolean isCastlingPossible(int rankStart, int fileStart, int rankFinal, int fileFinal) {
+        Piece king = getPiece(rankStart, fileStart);
+
+        if (king.getClass() != King.class || king.hasMoved) {
+            return false;
+        }
+
+        if (!((king.color.equals("White") && rankStart == 1) || (king.color.equals("Black") && rankStart == 8))) {
+            return false;
+        }
+
+        if (!((king.color.equals("White") && rankStart == 1 && fileStart == 5) || (king.color.equals("Black") && rankStart == 8 && fileStart == 5))) {
+            return false;
+        }
+
+        boolean kingSide = fileFinal == 7;
+        boolean queenSide = fileFinal == 3;
+
+        if (!kingSide && !queenSide) {
+            return false;
+        }
+
+        int rookFile = kingSide ? 8 : 1;
+        Piece rook = getPiece(rankStart, rookFile);
+
+        if (rook.getClass() != Rook.class || !rook.color.equals(king.color) || rook.hasMoved) {
+            return false;
+        }
+
+        int from = Math.min(fileStart, rookFile) + 1;
+        int to = Math.max(fileStart, rookFile) - 1;
+
+        for (int f = from; f <= to; f++) {
+            if (!isBlank(rankStart, f)) {
+                return false;
+            }
+        }
+
+        String enemyColor = king.color.equals("White") ? "Black" : "White";
+
+        if (isSquareAttacked(rankStart, fileStart, enemyColor)) {
+            return false;
+        }
+
+        int step = kingSide ? 1 : -1;
+        for (int f = fileStart + step; ; f += step) {
+            if (isSquareAttacked(rankStart, f, enemyColor)) {
+                return false;
+            }
+            if (f == fileFinal) {
+                break;
+            }
+        }
+
+        return true;
     }
 
     private int[] getKingSquare(String color){

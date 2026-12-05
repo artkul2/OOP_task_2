@@ -7,6 +7,7 @@ abstract class Piece{
     int rank;
     int file;
     String color;
+    boolean hasMoved = false;
 
     Piece(int rank, int file, String color){
         if (rank < 1 || rank > 8 || file < 1 || file >8){
