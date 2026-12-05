@@ -13,61 +13,47 @@ public class Board {
         this.board = new Piece[8][8];
     }
 
-    public static Board createBlankBoard(){
+    public static Board createBlankBoard() {
         Board board = new Board();
 
-        for (int i = 1; i <= 8; i++){
-            for (int j = 1; j <= 8; j++){
-                board.board[i - 1][j - 1] = new BlankSquare(i, j , "");
+        for (int i = 1; i <= 8; i++) {
+            for (int j = 1; j <= 8; j++) {
+                board.setBlank(i, j);
             }
         }
 
         return board;
     }
 
-    public static Board createStandartBoard(){
+    public static Board createStandartBoard() {
         Board board = new Board();
 
-        board.board[7][0] = new Rook(8, 1, "Black");
-        board.board[7][7] = new Rook(8, 8, "Black");
+        board.placePiece(Rook.class, 8, 1, "Black");
+        board.placePiece(Knight.class, 8, 2, "Black");
+        board.placePiece(Bishop.class, 8, 3, "Black");
+        board.placePiece(Queen.class, 8, 4, "Black");
+        board.placePiece(King.class, 8, 5, "Black");
+        board.placePiece(Bishop.class, 8, 6, "Black");
+        board.placePiece(Knight.class, 8, 7, "Black");
+        board.placePiece(Rook.class, 8, 8, "Black");
 
-        board.board[7][1] = new Knight(8, 2, "Black");
-        board.board[7][6] = new Knight(8, 7, "Black");
+        board.placePiece(Rook.class, 1, 1, "White");
+        board.placePiece(Knight.class, 1, 2, "White");
+        board.placePiece(Bishop.class, 1, 3, "White");
+        board.placePiece(Queen.class, 1, 4, "White");
+        board.placePiece(King.class, 1, 5, "White");
+        board.placePiece(Bishop.class, 1, 6, "White");
+        board.placePiece(Knight.class, 1, 7, "White");
+        board.placePiece(Rook.class, 1, 8, "White");
 
-        board.board[7][2] = new Bishop(8, 3, "Black");
-        board.board[7][5] = new Bishop(8, 6, "Black");
-
-        board.board[7][3] = new Queen(8, 4, "Black");
-        board.board[7][4] = new King(8, 5, "Black");
-
-        board.board[0][0] = new Rook(1, 1, "White");
-        board.board[0][7] = new Rook(1, 8, "White");
-
-        board.board[0][1] = new Knight(1, 2, "White");
-        board.board[0][6] = new Knight(1, 7, "White");
-
-        board.board[0][2] = new Bishop(1, 3, "White");
-        board.board[0][5] = new Bishop(1, 6, "White");
-
-        board.board[0][3] = new Queen(1, 4, "White");
-        board.board[0][4] = new King(1, 5, "White");
-
-        for(int i = 1; i <= 8; i++){
-            board.board[6][i - 1] = new Pawn(7, i, "Black");
-            board.board[1][i - 1] = new Pawn(2, i , "White");
+        for (int i = 1; i <= 8; i++) {
+            board.placePiece(Pawn.class, 7, i, "Black");
+            board.placePiece(Pawn.class, 2, i, "White");
         }
 
-        for(int i = 0; i < 8; i++){
-            board.piecesWhite.add(board.board[0][i]);
-            board.piecesWhite.add(board.board[1][i]);
-
-            board.piecesBlack.add(board.board[7][i]);
-            board.piecesBlack.add(board.board[6][i]);
-        }
-
-        for (int i = 3; i <= 6; i++){
-            for (int j = 1; j <= 8; j++){
-                board.board[i - 1][j - 1] = new BlankSquare(i, j, "");
+        for (int i = 3; i <= 6; i++) {
+            for (int j = 1; j <= 8; j++) {
+                board.setBlank(i, j);
             }
         }
 
@@ -75,9 +61,9 @@ public class Board {
     }
 
     public void move(int rankStart, int fileStart, int rankFinal, int fileFinal){
-        Piece figure = board[rankStart - 1][fileStart - 1];
+        Piece piece = getPiece(rankStart, fileStart);
 
-        if (figure.getClass() == BlankSquare.class){
+        if (piece.getClass() == BlankSquare.class){
             throw new IllegalArgumentException("Нельзя ходить из пустого поля");
         }
 
@@ -85,7 +71,7 @@ public class Board {
             throw new IllegalArgumentException("Невозможный ход");
         }
 
-        Piece target = board[rankFinal - 1][fileFinal - 1];
+        Piece target = getPiece(rankFinal, fileFinal);
         if (!isBlank(target)) {
             if (target.color.equals("White")){
                 piecesWhite.remove(target);
@@ -93,45 +79,61 @@ public class Board {
             else piecesBlack.remove(target);
         }
 
-        board[rankStart - 1][fileStart - 1] = new BlankSquare(rankStart, fileStart, "");
+        setBlank(rankStart, fileStart);
 
-        board[rankFinal - 1][fileFinal - 1] = figure;
+        setPiece(rankFinal, fileFinal, piece);
 
-        figure.rank = rankFinal;
-        figure.file = fileFinal;
+        piece.rank = rankFinal;
+        piece.file = fileFinal;
     }
 
     boolean isMovePossible(int rankStart, int fileStart, int rankFinal, int fileFinal){
-        Piece figure = board[rankStart - 1][fileStart - 1];
+        if(!isMoveGeometricallyPossible(rankStart, fileStart, rankFinal, fileFinal)){
+            return false;
+        }
+
+        Piece movingPiece = getPiece(rankStart, fileStart);
+
+        Piece capturedPiece = makeTemporaryMove(rankStart, fileStart, rankFinal, fileFinal);
+        if(isKingInCheck(movingPiece.color)){
+            undoTemporaryMove(rankStart, fileStart, rankFinal, fileFinal, capturedPiece);
+            return false;
+        }
+        undoTemporaryMove(rankStart, fileStart, rankFinal, fileFinal, capturedPiece);
+        return true;
+    }
+
+    boolean isMoveGeometricallyPossible(int rankStart, int fileStart, int rankFinal, int fileFinal){
+        Piece figure = getPiece(rankStart, fileStart);
 
         if(figure.getClass() == Pawn.class){
             Pawn pawn = (Pawn) figure;
 
-            if(pawn.moveSquare()[0] == rankFinal && pawn.moveSquare()[1] == fileFinal && board[pawn.moveSquare()[0] - 1][pawn.moveSquare()[1] - 1].getClass() == BlankSquare.class){
+            if(pawn.moveSquare()[0] == rankFinal && pawn.moveSquare()[1] == fileFinal && getPiece(pawn.moveSquare()[0], pawn.moveSquare()[1]).getClass() == BlankSquare.class){
                 return true;
             }
 
-            if (Objects.equals(pawn.color, "White") && pawn.rank == 2 && rankFinal == 4 && pawn.moveSquare()[1] == fileFinal && board[pawn.moveSquare()[0]][pawn.moveSquare()[1] - 1].getClass() == BlankSquare.class && board[pawn.moveSquare()[0] - 1][pawn.moveSquare()[1] - 1].getClass() == BlankSquare.class){
+            if (Objects.equals(pawn.color, "White") && pawn.rank == 2 && rankFinal == 4 && pawn.moveSquare()[1] == fileFinal && getPiece(pawn.moveSquare()[0] + 1, pawn.moveSquare()[1]).getClass() == BlankSquare.class && getPiece(pawn.moveSquare()[0], pawn.moveSquare()[1]).getClass() == BlankSquare.class){
                 return true;
             }
 
-            if (Objects.equals(pawn.color, "Black") && pawn.rank == 7 && rankFinal == 5 && pawn.moveSquare()[1] == fileFinal && board[pawn.moveSquare()[0] - 2][pawn.moveSquare()[1] - 1].getClass() == BlankSquare.class && board[pawn.moveSquare()[0] - 1][pawn.moveSquare()[1] - 1].getClass() == BlankSquare.class){
+            if (Objects.equals(pawn.color, "Black") && pawn.rank == 7 && rankFinal == 5 && pawn.moveSquare()[1] == fileFinal && getPiece(pawn.moveSquare()[0] - 1, pawn.moveSquare()[1]).getClass() == BlankSquare.class && getPiece(pawn.moveSquare()[0], pawn.moveSquare()[1]).getClass() == BlankSquare.class){
                 return true;
             }
 
-            if (pawn.isAttackingSquare(rankFinal, fileFinal) && board[rankFinal - 1][fileFinal - 1].color.equals(pawn.invertedColor())){
+            if (pawn.isAttackingSquare(rankFinal, fileFinal) && getPiece(rankFinal, fileFinal).color.equals(pawn.invertedColor())){
                 return true;
             }
         }
 
         if (figure.getClass() == Knight.class){
-            if (board[rankFinal - 1][fileFinal - 1].getClass() == BlankSquare.class || Objects.equals(board[rankFinal - 1][fileFinal - 1].color, figure.invertedColor())){
+            if (getPiece(rankFinal, fileFinal).getClass() == BlankSquare.class || Objects.equals(getPiece(rankFinal, fileFinal).color, figure.invertedColor())){
                 return figure.isAttackingSquare(rankFinal, fileFinal);
             }
         }
 
         if (figure.getClass() == King.class){
-            if (board[rankFinal - 1][fileFinal - 1].getClass() == BlankSquare.class || Objects.equals(board[rankFinal - 1][fileFinal - 1].color, figure.invertedColor())){
+            if (getPiece(rankFinal, fileFinal).getClass() == BlankSquare.class || Objects.equals(getPiece(rankFinal, fileFinal).color, figure.invertedColor())){
                 return figure.isAttackingSquare(rankFinal, fileFinal);
             }
         }
@@ -146,7 +148,7 @@ public class Board {
                 }
             }
 
-            if (board[rankFinal - 1][fileFinal - 1].getClass() == BlankSquare.class || Objects.equals(board[rankFinal - 1][fileFinal - 1].color, bishop.invertedColor())){
+            if (getPiece(rankFinal, fileFinal).getClass() == BlankSquare.class || Objects.equals(getPiece(rankFinal, fileFinal).color, bishop.invertedColor())){
                 return bishop.isAttackingSquare(rankFinal, fileFinal);
             }
         }
@@ -160,7 +162,7 @@ public class Board {
                 }
             }
 
-            if (board[rankFinal - 1][fileFinal - 1].getClass() == BlankSquare.class || Objects.equals(board[rankFinal - 1][fileFinal - 1].color, rook.invertedColor())){
+            if (getPiece(rankFinal, fileFinal).getClass() == BlankSquare.class || Objects.equals(getPiece(rankFinal, fileFinal).color, rook.invertedColor())){
                 return rook.isAttackingSquare(rankFinal, fileFinal);
             }
         }
@@ -174,7 +176,7 @@ public class Board {
                 }
             }
 
-                if (board[rankFinal - 1][fileFinal - 1].getClass() == BlankSquare.class || Objects.equals(board[rankFinal - 1][fileFinal - 1].color, queen.invertedColor())){
+                if (getPiece(rankFinal, fileFinal).getClass() == BlankSquare.class || Objects.equals(getPiece(rankFinal, fileFinal).color, queen.invertedColor())){
                 return queen.isAttackingSquare(rankFinal, fileFinal);
             }
         }
@@ -184,14 +186,14 @@ public class Board {
 
 
     Piece makeTemporaryMove(int rankStart, int fileStart, int rankFinal, int fileFinal){
-        Piece movedPiece = board[rankStart - 1][fileStart - 1];
-        Piece capturedPiece = board[rankFinal - 1][fileFinal - 1];
+        Piece movedPiece = getPiece(rankStart, fileStart);
+        Piece capturedPiece = getPiece(rankFinal, fileFinal);
 
-        board[rankFinal - 1][fileFinal - 1] = movedPiece;
+        setPiece(rankFinal, fileFinal, movedPiece);
         movedPiece.rank = rankFinal;
         movedPiece.file = fileFinal;
 
-        board[rankStart - 1][fileStart - 1] = new BlankSquare(rankStart, fileStart, "");
+        setBlank(rankStart, fileStart);
 
         if (!isBlank(capturedPiece)) {
             if (capturedPiece.color.equals("White")){
@@ -205,13 +207,13 @@ public class Board {
     }
 
     void undoTemporaryMove(int rankStart, int fileStart, int rankFinal, int fileFinal, Piece capturedPiece) {
-        Piece movingPiece = board[rankFinal - 1][fileFinal - 1];
+        Piece movingPiece = getPiece(rankFinal, fileFinal);
 
-        board[rankStart - 1][fileStart - 1] = movingPiece;
+        setPiece(rankStart, fileStart, movingPiece);
         movingPiece.rank = rankStart;
         movingPiece.file = fileStart;
 
-        board[rankFinal - 1][fileFinal - 1] = capturedPiece;
+        setPiece(rankFinal, fileFinal, capturedPiece);
 
         if (!isBlank(capturedPiece)) {
             if (capturedPiece.color.equals("White")){
@@ -235,7 +237,7 @@ public class Board {
         }
 
         for (Piece enemy : enemyPieces) {
-            if (isMovePossible(enemy.rank, enemy.file, kingSquare[0], kingSquare[1])) {
+            if (isMoveGeometricallyPossible(enemy.rank, enemy.file, kingSquare[0], kingSquare[1])) {
                 return true;
             }
         }
@@ -245,10 +247,10 @@ public class Board {
 
     private boolean isBlank(int rank, int file){
         if (rank < 1 || rank > 8 || file < 1 || file >8){
-            throw new IllegalArgumentException("Координаты фигуры должны быть между 1 и 8 включительно");
+            throw new IllegalArgumentException("Координаты клетки должны быть между 1 и 8 включительно");
         }
 
-        return board[rank - 1][file - 1].getClass() == BlankSquare.class;
+        return getPiece(rank, file).getClass() == BlankSquare.class;
     }
 
     private boolean isBlank(int[] square){
@@ -256,7 +258,7 @@ public class Board {
             throw new IllegalArgumentException("Количество координат клетки должно быть ровно 2");
         }
 
-        return board[square[0] - 1][square[1] - 1].getClass() == BlankSquare.class;
+        return getPiece(square[0], square[1]).getClass() == BlankSquare.class;
     }
 
     private boolean isBlank(Piece piece){
@@ -293,6 +295,14 @@ public class Board {
                 throw new IllegalArgumentException("Король такого цвета уже есть на доске");
             }
             board[rank - 1][file - 1] = new King(rank, file, color);
+        }
+
+        if (Objects.equals(color, "White")){
+            piecesWhite.add(getPiece(rank, file));
+        }
+
+        if (Objects.equals(color, "Black")){
+            piecesBlack.add(getPiece(rank, file));
         }
     }
 
@@ -338,6 +348,30 @@ public class Board {
         }
 
         return false;
+    }
+
+    public Piece getPiece(int rank, int file) {
+        if (rank < 1 || rank > 8 || file < 1 || file >8){
+            throw new IllegalArgumentException("Координаты клетки должны быть между 1 и 8 включительно");
+        }
+
+        return board[rank - 1][file - 1];
+    }
+
+    void setPiece(int rank, int file, Piece piece) {
+        if (rank < 1 || rank > 8 || file < 1 || file >8){
+            throw new IllegalArgumentException("Координаты клетки должны быть между 1 и 8 включительно");
+        }
+
+        board[rank - 1][file - 1] = piece;
+    }
+
+    void setBlank(int rank, int file){
+        if (rank < 1 || rank > 8 || file < 1 || file >8){
+            throw new IllegalArgumentException("Координаты клетки должны быть между 1 и 8 включительно");
+        }
+
+        board[rank - 1][file - 1] = new BlankSquare(rank, file, "");
     }
 
     public void print(){
