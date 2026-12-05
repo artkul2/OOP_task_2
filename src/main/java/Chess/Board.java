@@ -104,10 +104,10 @@ public class Board {
     }
 
     boolean isMoveGeometricallyPossible(int rankStart, int fileStart, int rankFinal, int fileFinal){
-        Piece figure = getPiece(rankStart, fileStart);
+        Piece piece = getPiece(rankStart, fileStart);
 
-        if(figure.getClass() == Pawn.class){
-            Pawn pawn = (Pawn) figure;
+        if(piece.getClass() == Pawn.class){
+            Pawn pawn = (Pawn) piece;
 
             if(pawn.moveSquare()[0] == rankFinal && pawn.moveSquare()[1] == fileFinal && getPiece(pawn.moveSquare()[0], pawn.moveSquare()[1]).getClass() == BlankSquare.class){
                 return true;
@@ -126,21 +126,21 @@ public class Board {
             }
         }
 
-        if (figure.getClass() == Knight.class){
-            if (getPiece(rankFinal, fileFinal).getClass() == BlankSquare.class || Objects.equals(getPiece(rankFinal, fileFinal).color, figure.invertedColor())){
-                return figure.isAttackingSquare(rankFinal, fileFinal);
+        if (piece.getClass() == Knight.class){
+            if (getPiece(rankFinal, fileFinal).getClass() == BlankSquare.class || Objects.equals(getPiece(rankFinal, fileFinal).color, piece.invertedColor())){
+                return piece.isAttackingSquare(rankFinal, fileFinal);
             }
         }
 
-        if (figure.getClass() == King.class){
-            if (getPiece(rankFinal, fileFinal).getClass() == BlankSquare.class || Objects.equals(getPiece(rankFinal, fileFinal).color, figure.invertedColor())){
-                return figure.isAttackingSquare(rankFinal, fileFinal);
+        if (piece.getClass() == King.class){
+            if (getPiece(rankFinal, fileFinal).getClass() == BlankSquare.class || Objects.equals(getPiece(rankFinal, fileFinal).color, piece.invertedColor())){
+                return piece.isAttackingSquare(rankFinal, fileFinal);
             }
         }
 
 
-        if (figure.getClass() == Bishop.class){
-            Bishop bishop = (Bishop) figure;
+        if (piece.getClass() == Bishop.class){
+            Bishop bishop = (Bishop) piece;
 
             for (int[] square: bishop.pathToSquare(rankFinal, fileFinal)){
                 if (!isBlank(square)){
@@ -153,8 +153,8 @@ public class Board {
             }
         }
 
-        if (figure.getClass() == Rook.class){
-            Rook rook = (Rook) figure;
+        if (piece.getClass() == Rook.class){
+            Rook rook = (Rook) piece;
 
             for (int[] square: rook.pathToSquare(rankFinal, fileFinal)){
                 if (!isBlank(square)){
@@ -167,8 +167,8 @@ public class Board {
             }
         }
 
-        if (figure.getClass() == Queen.class){
-            Queen queen = (Queen) figure;
+        if (piece.getClass() == Queen.class){
+            Queen queen = (Queen) piece;
 
             for (int[] square: queen.pathToSquare(rankFinal, fileFinal)){
                 if (!isBlank(square)){
@@ -178,6 +178,28 @@ public class Board {
 
                 if (getPiece(rankFinal, fileFinal).getClass() == BlankSquare.class || Objects.equals(getPiece(rankFinal, fileFinal).color, queen.invertedColor())){
                 return queen.isAttackingSquare(rankFinal, fileFinal);
+            }
+        }
+
+        return false;
+    }
+
+    public boolean hasAnyLegalMoves(String color) {
+        List<Piece> myPieces = color.equals("White") ? piecesWhite : piecesBlack;
+
+        for (Piece piece : myPieces) {
+            if (piece.getClass() == Pawn.class) {
+                for (int[] square : ((Pawn) piece).allMoveSquares()) {
+                    if (isMovePossible(piece.rank, piece.file, square[0], square[1])) {
+                        return true;
+                    }
+                }
+            } else {
+                for (int[] square : piece.listOfAttackingSquares()) {
+                    if (isMovePossible(piece.rank, piece.file, square[0], square[1])) {
+                        return true;
+                    }
+                }
             }
         }
 

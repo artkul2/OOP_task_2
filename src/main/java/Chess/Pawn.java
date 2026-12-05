@@ -39,4 +39,19 @@ public class Pawn extends Piece {
             return new int[]{rank + 1, file};
         }
     }
+
+    List<int[]> allMoveSquares(){
+        List<int[]> list = new ArrayList<>();
+
+        list.addAll(listOfAttackingSquares());
+        list.add(moveSquare());
+
+        if (Objects.equals(this.color, "Black")){
+            list.add(new int[]{rank - 2, file});
+        }else{
+            list.add(new int[]{rank + 2, file});
+        }
+
+        return list;
+    }
 }
