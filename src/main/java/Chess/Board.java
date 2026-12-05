@@ -88,6 +88,13 @@ public class Board {
     }
 
     boolean isMovePossible(int rankStart, int fileStart, int rankFinal, int fileFinal){
+        if (rankFinal < 1 || rankFinal > 8 || fileFinal < 1 || fileFinal > 8) {
+            return false;
+        }
+        if (getPiece(rankStart, fileStart).getClass() == BlankSquare.class) {
+            return false;
+        }
+
         if(!isMoveGeometricallyPossible(rankStart, fileStart, rankFinal, fileFinal)){
             return false;
         }

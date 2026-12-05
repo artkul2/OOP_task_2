@@ -37,12 +37,11 @@ public class Bishop extends Piece {
     }
 
     List<int[]> pathToSquare(int rank, int file){
-        if (rank < 1 || rank > 8 || file < 1 || file >8){
-            throw new IllegalArgumentException("Координаты клетки за пределами доски");
+        if (rank < 1 || rank > 8 || file < 1 || file > 8){
+            return new ArrayList<>();
         }
-
-        if (!contains(listOfAttackingSquares(), new int[]{rank, file})){
-            throw new IllegalArgumentException("Не является битым полем фигуры");
+        if (!isAttackingSquare(rank, file)){
+            return new ArrayList<>();
         }
 
         List<int[]> list = new ArrayList<>();
