@@ -1,0 +1,1 @@
+typeSearchIndex = [{"l":"All Classes and Interfaces","u":"allclasses-index.html","k":"18"},{"p":"Chess","l":"Bishop"},{"p":"Chess","l":"BlankSquare"},{"p":"Chess","l":"Board"},{"p":"Chess","l":"Game"},{"p":"Chess","l":"King"},{"p":"Chess","l":"Knight"},{"p":"Chess","l":"Pawn"},{"p":"Chess","l":"Queen"},{"p":"Chess","l":"Rook"}];updateSearchResults();
