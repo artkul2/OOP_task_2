@@ -1,13 +1,14 @@
 package Chess;
 
-import java.util.List;
-import java.util.Objects;
-import java.util.Scanner;
+import java.util.*;
 
 public class Game {
     Board board;
     String currentTurn;
     boolean isGameOver;
+    int fiftyMovesStalemate = 0;
+
+    Map<String, Integer> positionHistory = new HashMap<>();
 
     public static Game standartGame(){
         Game game = new Game();
@@ -34,6 +35,10 @@ public class Game {
 
     public void start(){
         Scanner scanner = new Scanner(System.in);
+
+        positionHistory.put(board.boardIntoString(currentTurn), 1);
+
+
         while (!isGameOver) {
             board.print();
 
@@ -45,6 +50,14 @@ public class Game {
                 }else{
                     System.out.println("Игра завершена патом");
                 }
+
+                break;
+            }
+
+            if (fiftyMovesStalemate == 100){
+                isGameOver = true;
+
+                System.out.println("Ничья по завершению 50 ходов без продвижения пешки и взятия");
 
                 break;
             }
@@ -70,9 +83,44 @@ public class Game {
                     continue;
                 }
 
-                board.move(rankStart, fileStart, rankFinal, fileFinal);
+                Piece movingPiece = board.getPiece(rankStart, fileStart);
+                boolean isPromotion = movingPiece.getClass() == Pawn.class && (rankFinal == 8 || rankFinal == 1);
+
+                if (isPromotion) {
+                    System.out.println("Превращение пешки! Выберите фигуру (Q - ферзь, R - ладья, B - слон, N - конь):");
+                    String choice = scanner.nextLine().trim().toUpperCase();
+                    Class<? extends Piece> promotionClass = Queen.class;
+
+                    if (choice.equals("R")) promotionClass = Rook.class;
+                    else if (choice.equals("B")) promotionClass = Bishop.class;
+                    else if (choice.equals("N")) promotionClass = Knight.class;
+                    else if (!choice.equals("Q")) {
+                        System.out.println("Неверный выбор. Пешка превращена в ферзя по умолчанию.");
+                    }
+
+                    board.move(rankStart, fileStart, rankFinal, fileFinal, promotionClass);
+                    fiftyMovesStalemate = 0;
+                } else {
+                    if (!board.isBlank(rankFinal, fileFinal) || movingPiece.getClass() == Pawn.class){
+                        fiftyMovesStalemate = 0;
+                    }
+                    board.move(rankStart, fileStart, rankFinal, fileFinal);
+                }
+
+                fiftyMovesStalemate += 1;
 
                 currentTurn = currentTurn.equals("White") ? "Black" : "White";
+
+                String newPosition = board.boardIntoString(currentTurn);
+                int count = positionHistory.getOrDefault(newPosition, 0) + 1;
+                positionHistory.put(newPosition, count);
+
+                if (count >= 3) {
+                    isGameOver = true;
+
+                    System.out.println("Игра завершена вничью из-за троекратного повторения позиции.");
+                    break;
+                }
 
             } catch (NumberFormatException e) {
                 System.out.println("Ошибка: Вводить можно только числа! Попробуйте ещё раз.");
@@ -82,6 +130,4 @@ public class Game {
         }
         scanner.close();
     }
-
-
 }
