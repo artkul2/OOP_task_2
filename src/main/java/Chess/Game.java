@@ -34,6 +34,14 @@ public class Game {
     }
 
     public void start(){
+        start(true);
+    }
+
+    public void startTextless(){
+        start(false);
+    }
+
+    private void start(boolean isTextNeeded){
         Scanner scanner = new Scanner(System.in);
 
         positionHistory.put(board.boardIntoString(currentTurn), 1);
@@ -45,9 +53,9 @@ public class Game {
             if (!board.hasAnyLegalMoves(currentTurn)){
                 isGameOver = true;
 
-                if(board.isKingInCheck(currentTurn)) {
+                if (board.isKingInCheck(currentTurn) && isTextNeeded) {
                     System.out.println("Мат. Игра завершена победой " + (currentTurn.equals("White") ? "Чёрных" : "Белых"));
-                }else{
+                }else if (isTextNeeded){
                     System.out.println("Игра завершена патом");
                 }
 
@@ -57,19 +65,25 @@ public class Game {
             if (fiftyMovesStalemate == 100){
                 isGameOver = true;
 
-                System.out.println("Ничья по завершению 50 ходов без продвижения пешки и взятия");
+                if (isTextNeeded) {
+                    System.out.println("Ничья по завершению 50 ходов без продвижения пешки и взятия");
+                }
 
                 break;
             }
 
-            System.out.println("Ход " + (currentTurn.equals("White") ? "Белых" : "Чёрных") + ". Введите координаты (rankStart fileStart rankFinal fileFinal):");
+            if (isTextNeeded) {
+                System.out.println("Ход " + (currentTurn.equals("White") ? "Белых" : "Чёрных") + ". Введите координаты (rankStart fileStart rankFinal fileFinal):");
+            }
 
             try {
                 String line = scanner.nextLine();
                 String[] move = line.split(" ");
 
                 if (move.length != 4) {
-                    System.out.println("Ошибка: Нужно ввести ровно 4 числа через пробел! Попробуйте ещё раз.");
+                    if (isTextNeeded) {
+                        System.out.println("Ошибка: Нужно ввести ровно 4 числа через пробел! Попробуйте ещё раз.");
+                    }
                     continue;
                 }
 
@@ -79,7 +93,9 @@ public class Game {
                 int fileFinal = Integer.parseInt(move[3]);
 
                 if (!Objects.equals(board.getPiece(rankStart, fileStart).color, currentTurn)) {
-                    System.out.println("Ошибка: Вы не можете ходить этой фигурой. Сейчас ход " + (currentTurn.equals("White") ? "Белых" : "Чёрных") + ".");
+                    if (isTextNeeded) {
+                        System.out.println("Ошибка: Вы не можете ходить этой фигурой. Сейчас ход " + (currentTurn.equals("White") ? "Белых" : "Чёрных") + ".");
+                    }
                     continue;
                 }
 
@@ -87,7 +103,9 @@ public class Game {
                 boolean isPromotion = movingPiece.getClass() == Pawn.class && (rankFinal == 8 || rankFinal == 1);
 
                 if (isPromotion) {
-                    System.out.println("Превращение пешки! Выберите фигуру (Q - ферзь, R - ладья, B - слон, N - конь):");
+                    if (isTextNeeded) {
+                        System.out.println("Превращение пешки! Выберите фигуру (Q - ферзь, R - ладья, B - слон, N - конь):");
+                    }
                     String choice = scanner.nextLine().trim().toUpperCase();
                     Class<? extends Piece> promotionClass = Queen.class;
 
@@ -95,7 +113,9 @@ public class Game {
                     else if (choice.equals("B")) promotionClass = Bishop.class;
                     else if (choice.equals("N")) promotionClass = Knight.class;
                     else if (!choice.equals("Q")) {
-                        System.out.println("Неверный выбор. Пешка превращена в ферзя по умолчанию.");
+                        if (isTextNeeded) {
+                            System.out.println("Неверный выбор. Пешка превращена в ферзя по умолчанию.");
+                        }
                     }
 
                     board.move(rankStart, fileStart, rankFinal, fileFinal, promotionClass);
@@ -118,14 +138,20 @@ public class Game {
                 if (count >= 3) {
                     isGameOver = true;
 
-                    System.out.println("Игра завершена вничью из-за троекратного повторения позиции.");
+                    if (isTextNeeded) {
+                        System.out.println("Игра завершена вничью из-за троекратного повторения позиции.");
+                    }
                     break;
                 }
 
             } catch (NumberFormatException e) {
-                System.out.println("Ошибка: Вводить можно только числа! Попробуйте ещё раз.");
+                if (isTextNeeded) {
+                    System.out.println("Ошибка: Вводить можно только числа! Попробуйте ещё раз.");
+                }
             } catch (IllegalArgumentException e) {
-                System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте ещё раз.");
+                if (isTextNeeded) {
+                    System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте ещё раз.");
+                }
             }
         }
         scanner.close();
