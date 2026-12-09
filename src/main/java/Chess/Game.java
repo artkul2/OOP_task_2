@@ -73,24 +73,24 @@ public class Game {
             }
 
             if (isTextNeeded) {
-                System.out.println("Ход " + (currentTurn.equals("White") ? "Белых" : "Чёрных") + ". Введите координаты (rankStart fileStart rankFinal fileFinal):");
+                System.out.println("Ход " + (currentTurn.equals("White") ? "Белых" : "Чёрных") + ". Введите координаты (Пример: a1 b2):");
             }
 
             try {
                 String line = scanner.nextLine();
-                String[] move = line.split(" ");
+                int[] move = parseMove(line);
 
                 if (move.length != 4) {
                     if (isTextNeeded) {
-                        System.out.println("Ошибка: Нужно ввести ровно 4 числа через пробел! Попробуйте ещё раз.");
+                        System.out.println("Ошибка: Ход введён неправильно! Попробуйте ещё раз.");
                     }
                     continue;
                 }
 
-                int rankStart = Integer.parseInt(move[0]);
-                int fileStart = Integer.parseInt(move[1]);
-                int rankFinal = Integer.parseInt(move[2]);
-                int fileFinal = Integer.parseInt(move[3]);
+                int rankStart = move[0];
+                int fileStart = move[1];
+                int rankFinal = move[2];
+                int fileFinal = move[3];
 
                 if (!Objects.equals(board.getPiece(rankStart, fileStart).color, currentTurn)) {
                     if (isTextNeeded) {
@@ -155,5 +155,17 @@ public class Game {
             }
         }
         scanner.close();
+    }
+
+    private static int[] parseMove(String string){
+        int[] arr = new int[4];
+
+        arr[0] = Character.getNumericValue(string.charAt(1));
+        arr[1] = "abcdefgh".indexOf(string.charAt(0)) + 1;
+
+        arr[2] =  Character.getNumericValue(string.charAt(4));
+        arr[3] = "abcdefgh".indexOf(string.charAt(3)) + 1;
+
+        return arr;
     }
 }

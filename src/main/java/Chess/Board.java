@@ -707,7 +707,7 @@ public class Board {
         final String RESET = "\u001B[0m";
         final String BLUE = "\u001B[34m";
         final String RED = "\u001B[31m";
-        System.out.println("- 1 2 3 4 5 6 7 8 -");
+        System.out.println("- a b c d e f g h -");
         for (int i = 0; i < 8; i++){
             System.out.print(i + 1);
             System.out.print(" ");
@@ -754,7 +754,7 @@ public class Board {
             System.out.print(i + 1);
             System.out.println();
         }
-        System.out.println("- 1 2 3 4 5 6 7 8 -");
+        System.out.println("- a b c d e f g h -");
         System.out.println();
         System.out.println();
     }
