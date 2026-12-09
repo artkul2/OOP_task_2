@@ -48,7 +48,9 @@ public class Game {
 
 
         while (!isGameOver) {
-            board.print();
+            if (isTextNeeded) {
+                board.print();
+            }
 
             if (!board.hasAnyLegalMoves(currentTurn)){
                 isGameOver = true;
@@ -158,6 +160,8 @@ public class Game {
     }
 
     private static int[] parseMove(String string){
+        if (string.length() < 5) return new int[0];
+
         int[] arr = new int[4];
 
         arr[0] = Character.getNumericValue(string.charAt(1));
