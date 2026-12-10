@@ -1,7 +1,14 @@
 package Chess;
 
+import java.awt.List;
 import java.util.*;
 
+/**
+ * Класс, управляющий игровым процессом.
+ * <p>
+ * Содержит основной цикл игры, обрабатывает ввод пользователя, следит за сменой ходов
+ * и проверяет условия окончания игры (мат, пат, ничья по 50 ходам, троекратное повторение).
+ */
 public class Game {
     Board board;
     String currentTurn;
@@ -41,6 +48,15 @@ public class Game {
         start(false);
     }
 
+    /**
+     * Основной игровой цикл.
+     * <p>
+     * Запрашивает ходы у игроков до тех пор, пока игра не завершится.
+     * В зависимости от флага {@code isTextNeeded}, выводит текстовые подсказки в консоль
+     * (используется в {@link #startTextless()} для юнит-тестов).
+     *
+     * @param isTextNeeded Нужно ли выводить текстовые сообщения в консоль.
+     */
     private void start(boolean isTextNeeded){
         Scanner scanner = new Scanner(System.in);
 

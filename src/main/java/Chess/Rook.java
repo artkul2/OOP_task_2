@@ -4,6 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Класс, представляющий ладью.
+ * <p>
+ * Ладья может двигаться на любое количество клеток по горизонтали или вертикали.
+ * Она не может перепрыгивать через другие фигуры (за это отвечает проверка пути в классе {@link Board}).
+ */
 public class Rook extends Piece{
     public Rook(int rank, int file, String color) {
         if (!Objects.equals(color, "Black") && !Objects.equals(color, "White")){
@@ -13,6 +19,15 @@ public class Rook extends Piece{
         super(rank, file, color);
     }
 
+    /**
+     * Возвращает все клетки по вертикали и горизонтали, которые ладья может
+     * теоретически атаковать из текущей позиции.
+     * <p>
+     * Метод не учитывает препятствия (другие фигуры). Проверка того,
+     * свободен ли путь, выполняется отдельно в {@link Board}.
+     *
+     * @return Список координат в виде массивов {@code [rank, file]}.
+     */
     @Override
     List<int[]> listOfAttackingSquares(){
         List<int[]> list = new ArrayList<>();
@@ -36,6 +51,17 @@ public class Rook extends Piece{
         return list;
     }
 
+    /**
+     * Строит путь от текущей позиции ладьи до целевой клетки.
+     * <p>
+     * Возвращает список промежуточных клеток по горизонтали или вертикали.
+     * Начальная и целевая клетки в список не включаются. Если целевая клетка
+     * не находится на линии атаки ладьи, возвращается пустой список.
+     *
+     * @param rank Горизонталь целевой клетки.
+     * @param file Вертикаль целевой клетки.
+     * @return Список координат промежуточных клеток.
+     */
     List<int[]> pathToSquare(int rank, int file){
         if (rank < 1 || rank > 8 || file < 1 || file > 8){
             return new ArrayList<>();

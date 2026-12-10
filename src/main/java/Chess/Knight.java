@@ -4,6 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Класс, представляющий коня.
+ * <p>
+ * Конь — единственная фигура в шахматах, которая может перепрыгивать через другие фигуры.
+ * Он ходит буквой «Г» (на две клетки в одном направлении и на одну во взаимно перпендикулярном).
+ */
 public class Knight extends Piece {
     public Knight(int rank, int file, String color) {
         if (!Objects.equals(color, "Black") && !Objects.equals(color, "White")){
@@ -13,6 +19,14 @@ public class Knight extends Piece {
         super(rank, file, color);
     }
 
+    /**
+     * Возвращает список клеток, которые конь может атаковать (до 8 клеток буквой «Г»).
+     * <p>
+     * Так как конь умеет перепрыгивать через фигуры, при проверке хода в {@link Board}
+     * для него <b>не вызывается</b> проверка на наличие препятствий на пути (в отличие от слона или ладьи).
+     *
+     * @return Список координат доступных клеток в виде массивов {@code [rank, file]}.
+     */
     @Override
     List<int[]> listOfAttackingSquares(){
         List<int[]> list = new ArrayList<>();

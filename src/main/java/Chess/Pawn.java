@@ -4,6 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Класс, представляющий пешку.
+ * <p>
+ * Пешка уникальна тем, что её обычный ход и ход со взятием различаются.
+ * Она ходит строго вперёд, но бьёт по диагонали.
+ */
 public class Pawn extends Piece {
     public Pawn(int rank, int file, String color) {
         if (rank == 1 || rank == 8){
@@ -17,6 +23,11 @@ public class Pawn extends Piece {
         super(rank, file, color);
     }
 
+    /**
+     * Возвращает две диагональные клетки, которые бьёт пешка.
+     * <p>
+     * Направление зависит от цвета: белые бьют вверх, чёрные — вниз.
+     */
     @Override
     List<int[]> listOfAttackingSquares(){
         List<int[]> list = new ArrayList<>();
@@ -32,6 +43,11 @@ public class Pawn extends Piece {
         return list;
     }
 
+    /**
+     * Возвращает координаты клетки, на которую пешка может сделать обычный ход вперёд.
+     *
+     * @return Массив {@code [rank, file]} впереди стоящей клетки.
+     */
     int[] moveSquare(){
         if (Objects.equals(this.color, "Black")){
             return new int[]{rank - 1, file};
@@ -40,6 +56,10 @@ public class Pawn extends Piece {
         }
     }
 
+    /**
+     * Возвращает список всех возможных ходов пешки (включая диагональные и прыжок на 2 клетки).
+     * Используется для перебора возможных ходов, например, при проверке на мат.
+     */
     List<int[]> allMoveSquares(){
         List<int[]> list = new ArrayList<>();
 

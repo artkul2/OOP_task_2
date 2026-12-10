@@ -4,6 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Класс, представляющий шахматную доску 8x8 и управляющий всей игровой логикой.
+ * <p>
+ * Хранит двумерный массив фигур, а также списки белых и чёрных фигур для быстрого доступа.
+ * Управляет специальными правилами: рокировкой, взятием на проходе и превращением пешки.
+ */
 public class Board {
     Piece[][] board;
     List<Piece> piecesWhite = new ArrayList<>();
@@ -61,10 +67,37 @@ public class Board {
         return board;
     }
 
+    /**
+     * Выполняет ход фигурой и автоматически превращает пешку в ферзя при достижении края.
+     *
+     * @param rankStart Начальная горизонталь.
+     * @param fileStart Начальная вертикаль.
+     * @param rankFinal Конечная горизонталь.
+     * @param fileFinal Конечная вертикаль.
+     */
     public void move(int rankStart, int fileStart, int rankFinal, int fileFinal){
         move(rankStart, fileStart, rankFinal, fileFinal, Queen.class);
     }
 
+    /**
+     * Выполняет ход фигурой с указанием класса для превращения пешки.
+     * <p>
+     * Этот метод содержит полную логику обработки ходов, включая:
+     * <ul>
+     *   <li>Рокировку (перемещает и короля, и ладью).</li>
+     *   <li>Взятие на проходе (удаляет пешку, которая только что сделала прыжок).</li>
+     *   <li>Обычное взятие (удаляет фигуру из списков).</li>
+     *   <li>Превращение пешки при достижении 1 или 8 горизонтали.</li>
+     *   <li>Обновление флага {@code enPassantPossibleFile}.</li>
+     * </ul>
+     *
+     * @param rankStart Начальная горизонталь.
+     * @param fileStart Начальная вертикаль.
+     * @param rankFinal Конечная горизонталь.
+     * @param fileFinal Конечная вертикаль.
+     * @param promotionPiece Класс фигуры, в которую превратится пешка (Queen, Rook, Bishop, Knight).
+     * @throws IllegalArgumentException Если ход невозможен или координаты некорректны.
+     */
     public void move(int rankStart, int fileStart, int rankFinal, int fileFinal, Class<? extends Piece> promotionPiece){
         Piece piece = getPiece(rankStart, fileStart);
 
@@ -165,6 +198,14 @@ public class Board {
         }
     }
 
+    /**
+     * Проверяет, является ли ход полностью легальным с точки зрения правил шахмат.
+     * <p>
+     * Включает проверку геометрии хода, блокировок, а также симуляцию хода для проверки
+     * того, не окажется ли собственный король под шахом после этого хода.
+     *
+     * @return {@code true}, если ход разрешён.
+     */
     boolean isMovePossible(int rankStart, int fileStart, int rankFinal, int fileFinal){
         if (rankFinal < 1 || rankFinal > 8 || fileFinal < 1 || fileFinal > 8) {
             return false;
@@ -196,6 +237,12 @@ public class Board {
         return true;
     }
 
+    /**
+     * Проверяет только геометрическую возможность хода (соответствие правилам фигуры)
+     * и отсутствие препятствий.
+     * <p>
+     * <b>Не проверяет</b>, оставляет ли этот ход короля под шахом.
+     */
     boolean isMoveGeometricallyPossible(int rankStart, int fileStart, int rankFinal, int fileFinal){
         Piece piece = getPiece(rankStart, fileStart);
 
@@ -281,6 +328,13 @@ public class Board {
         return false;
     }
 
+    /**
+     * Проверяет, есть ли у указанной стороны хотя бы один легальный ход.
+     * Используется для определения мата или пата.
+     *
+     * @param color Цвет игрока ("White" или "Black").
+     * @return {@code true}, если есть хотя бы один возможный ход.
+     */
     boolean hasAnyLegalMoves(String color) {
         List<Piece> myPieces = color.equals("White") ? piecesWhite : piecesBlack;
 
@@ -309,7 +363,15 @@ public class Board {
         return false;
     }
 
-
+    /**
+     * Временно перемещает фигуру на целевую клетку для проверки, не окажется ли король под шахом.
+     * <p>
+     * <b>Внимание:</b> Этот метод изменяет состояние доски! После проверки
+     * обязательно нужно вызвать {@link #undoTemporaryMove}, чтобы откатить изменения.
+     *
+     * @return Фигура, которая была съедена на целевой клетке (или BlankSquare),
+     *         чтобы её можно было восстановить при откате.
+     */
     Piece makeTemporaryMove(int rankStart, int fileStart, int rankFinal, int fileFinal){
         Piece movedPiece = getPiece(rankStart, fileStart);
         Piece capturedPiece = getPiece(rankFinal, fileFinal);
@@ -341,6 +403,10 @@ public class Board {
         return capturedPiece;
     }
 
+    /**
+     * Откатывает изменения, сделанные в {@link #makeTemporaryMove}.
+     * Возвращает фигуру на исходное место и восстанавливает съеденную фигуру.
+     */
     void undoTemporaryMove(int rankStart, int fileStart, int rankFinal, int fileFinal, Piece capturedPiece) {
         Piece movingPiece = getPiece(rankFinal, fileFinal);
 
@@ -369,6 +435,9 @@ public class Board {
         }
     }
 
+    /**
+     * Проверяет, находится ли король указанного цвета под шахом.
+     */
     boolean isKingInCheck(String kingColor) {
         int[] kingSquare = getKingSquare(kingColor);
         String enemyColor = kingColor.equals("White") ? "Black" : "White";
@@ -396,6 +465,9 @@ public class Board {
         return piece.getClass() == BlankSquare.class;
     }
 
+    /**
+     * Создаёт новую фигуру указанного типа и ставит её на доску
+     */
     public void placePiece(Class<? extends Piece> piece, int rank, int file, String color){
         if (piece == Piece.class){
             throw new IllegalArgumentException("Невозможно создать фигуру типа Piece");
@@ -602,6 +674,12 @@ public class Board {
         return board[rank - 1][file - 1];
     }
 
+    /**
+     * Ставит указанную фигуру на новое место
+     * <p>
+     * <b>Внимание:</b> Этот метод не убирает фигуру с её прошлого места,
+     * а также не меняет данные о своём расположении у самой фигуры
+     */
     void setPiece(int rank, int file, Piece piece) {
         if (rank < 1 || rank > 8 || file < 1 || file >8){
             throw new IllegalArgumentException("Координаты клетки должны быть между 1 и 8 включительно");
@@ -618,6 +696,13 @@ public class Board {
         board[rank - 1][file - 1] = new BlankSquare(rank, file, "");
     }
 
+    /**
+     * Преобразует текущее состояние доски в строку (упрощённый аналог FEN).
+     * Включает расположение фигур, доступные рокировки и файл для взятия на проходе.
+     *
+     * @param currentTurn Чей сейчас ход (добавляется в начало строки).
+     * @return Строковое представление доски.
+     */
     String boardIntoString(String currentTurn){
         StringBuilder sb = new StringBuilder();
 
