@@ -557,7 +557,7 @@ public class Board {
         return piece.getClass() == King.class && rankStart == rankFinal && Math.abs(fileFinal - fileStart) == 2;
     }
 
-    private boolean isEnPassant(int rankStart, int fileStart, int rankFinal, int fileFinal){
+    boolean isEnPassant(int rankStart, int fileStart, int rankFinal, int fileFinal){
         Piece piece = getPiece(rankStart, fileStart);
         if (piece.getClass() == Pawn.class && piece.isAttackingSquare(rankFinal, fileFinal) && isBlank(rankFinal, fileFinal)){
             return piece.color.equals("White") ? rankFinal == 6 : rankFinal == 3;
@@ -569,10 +569,6 @@ public class Board {
         Piece king = getPiece(rankStart, fileStart);
 
         if (king.getClass() != King.class || king.hasMoved) {
-            return false;
-        }
-
-        if (!((king.color.equals("White") && rankStart == 1) || (king.color.equals("Black") && rankStart == 8))) {
             return false;
         }
 
@@ -642,7 +638,7 @@ public class Board {
         throw new IllegalArgumentException("Король не найден на доске");
     }
 
-    private boolean hasKingOnBoard(String color){
+    boolean hasKingOnBoard(String color){
         if (!Objects.equals(color, "Black") && !Objects.equals(color, "White")){
             throw new IllegalArgumentException("Фигура может быть только белого или чёрного цвета");
         }
@@ -786,6 +782,202 @@ public class Board {
         sb.append(enPassantPossibleFile == 0 ? "-" : enPassantPossibleFile);
 
         return sb.toString();
+    }
+
+    public void applyMove(Move move) {
+        if (move.promotion != null) {
+            move(move.rankStart, move.fileStart, move.rankFinal, move.fileFinal, move.promotion);
+        } else {
+            move(move.rankStart, move.fileStart, move.rankFinal, move.fileFinal);
+        }
+    }
+
+    public List<Move> getAllLegalMoves(String color) {
+        List<Move> moves = new ArrayList<>();
+        List<Piece> myPieces = color.equals("White") ? piecesWhite : piecesBlack;
+        for (Piece p : myPieces) {
+            if (p.getClass() == Pawn.class) {
+                Pawn pawn = (Pawn) p;
+                for (int[] sq : pawn.allMoveSquares()) {
+                    if (isMovePossible(p.rank, p.file, sq[0], sq[1])) {
+                        if (sq[0] == 8 || sq[0] == 1) {
+                            moves.add(new Move(p.rank, p.file, sq[0], sq[1], Queen.class));
+                            moves.add(new Move(p.rank, p.file, sq[0], sq[1], Rook.class));
+                            moves.add(new Move(p.rank, p.file, sq[0], sq[1], Bishop.class));
+                            moves.add(new Move(p.rank, p.file, sq[0], sq[1], Knight.class));
+                        } else {
+                            moves.add(new Move(p.rank, p.file, sq[0], sq[1]));
+                        }
+                    }
+                }
+            } else {
+                for (int[] sq : p.listOfAttackingSquares()) {
+                    if (isMovePossible(p.rank, p.file, sq[0], sq[1])) {
+                        moves.add(new Move(p.rank, p.file, sq[0], sq[1]));
+                    }
+                }
+                if (p.getClass() == King.class) {
+                    int rank = p.rank;
+                    if (isMovePossible(rank, p.file, rank, 7)) {
+                        moves.add(new Move(rank, p.file, rank, 7));
+                    }
+                    if (isMovePossible(rank, p.file, rank, 3)) {
+                        moves.add(new Move(rank, p.file, rank, 3));
+                    }
+                }
+            }
+        }
+        return moves;
+    }
+
+    String generateSAN(Move move, String color) {
+        Piece piece = getPiece(move.rankStart, move.fileStart);
+        if (piece.getClass() == King.class && Math.abs(move.fileFinal - move.fileStart) == 2) {
+            return move.fileFinal == 7 ? "O-O" : "O-O-O";
+        }
+
+        String pieceLetter = "";
+        if (piece.getClass() == Knight.class) pieceLetter = "N";
+        else if (piece.getClass() == Bishop.class) pieceLetter = "B";
+        else if (piece.getClass() == Rook.class) pieceLetter = "R";
+        else if (piece.getClass() == Queen.class) pieceLetter = "Q";
+        else if (piece.getClass() == King.class) pieceLetter = "K";
+
+        boolean capture = !isBlank(move.rankFinal, move.fileFinal)
+                || isEnPassant(move.rankStart, move.fileStart, move.rankFinal, move.fileFinal);
+
+        String disambig = "";
+        if (piece.getClass() != Pawn.class && piece.getClass() != King.class) {
+            List<Piece> others = new ArrayList<>();
+            List<Piece> sameColor = color.equals("White") ? piecesWhite : piecesBlack;
+            for (Piece p : sameColor) {
+                if (p != piece && p.getClass() == piece.getClass()) {
+                    if (isMovePossible(p.rank, p.file, move.rankFinal, move.fileFinal)) {
+                        others.add(p);
+                    }
+                }
+            }
+            if (!others.isEmpty()) {
+                boolean fileUnique = true, rankUnique = true;
+                for (Piece p : others) {
+                    if (p.file == piece.file) fileUnique = false;
+                    if (p.rank == piece.rank) rankUnique = false;
+                }
+                if (fileUnique) disambig = "" + (char) ('a' + piece.file - 1);
+                else if (rankUnique) disambig = "" + piece.rank;
+                else disambig = "" + (char) ('a' + piece.file - 1) + piece.rank;
+            }
+        }
+
+        String target = "" + (char) ('a' + move.fileFinal - 1) + move.rankFinal;
+        StringBuilder sb = new StringBuilder();
+
+        if (piece.getClass() == Pawn.class) {
+            if (capture) {
+                sb.append((char) ('a' + move.fileStart - 1)).append("x");
+            }
+            sb.append(target);
+            if (move.promotion != null) {
+                sb.append("=");
+                if (move.promotion == Queen.class) sb.append("Q");
+                else if (move.promotion == Rook.class) sb.append("R");
+                else if (move.promotion == Bishop.class) sb.append("B");
+                else if (move.promotion == Knight.class) sb.append("N");
+            }
+        } else {
+            sb.append(pieceLetter).append(disambig);
+            if (capture) sb.append("x");
+            sb.append(target);
+        }
+        return sb.toString();
+    }
+
+    public String getFullSAN(Move move, String color) {
+        String base = generateSAN(move, color);
+        Board copy = this.copy();
+        if (move.promotion != null) {
+            copy.move(move.rankStart, move.fileStart, move.rankFinal, move.fileFinal, move.promotion);
+        } else {
+            copy.move(move.rankStart, move.fileStart, move.rankFinal, move.fileFinal);
+        }
+        String opponent = color.equals("White") ? "Black" : "White";
+        if (copy.isKingInCheck(opponent)) {
+            if (!copy.hasAnyLegalMoves(opponent)) {
+                base += "#";
+            } else {
+                base += "+";
+            }
+        }
+        return base;
+    }
+
+    Move findMoveBySAN(String san, String color) {
+        List<Move> moves = getAllLegalMoves(color);
+        for (Move m : moves) {
+            if (getFullSAN(m, color).equals(san)) {
+                return m;
+            }
+        }
+        return null;
+    }
+
+    public Board copy() {
+        Board b = new Board();
+        for (int i = 0; i < 8; i++) {
+            for (int j = 0; j < 8; j++) {
+                b.board[i][j] = copyPiece(this.board[i][j]);
+            }
+        }
+        b.piecesWhite = new ArrayList<>();
+        b.piecesBlack = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            for (int j = 0; j < 8; j++) {
+                Piece p = b.board[i][j];
+                if (p.getClass() != BlankSquare.class) {
+                    if (p.color.equals("White")) b.piecesWhite.add(p);
+                    else b.piecesBlack.add(p);
+                }
+            }
+        }
+        b.enPassantPossibleFile = this.enPassantPossibleFile;
+        return b;
+    }
+
+    private Piece copyPiece(Piece p) {
+        if (p.getClass() == Pawn.class) {
+            Pawn np = new Pawn(p.rank, p.file, p.color);
+            np.hasMoved = p.hasMoved;
+            return np;
+        }
+        if (p.getClass() == Knight.class) {
+            Knight np = new Knight(p.rank, p.file, p.color);
+            np.hasMoved = p.hasMoved;
+            return np;
+        }
+        if (p.getClass() == Bishop.class) {
+            Bishop np = new Bishop(p.rank, p.file, p.color);
+            np.hasMoved = p.hasMoved;
+            return np;
+        }
+        if (p.getClass() == Rook.class) {
+            Rook np = new Rook(p.rank, p.file, p.color);
+            np.hasMoved = p.hasMoved;
+            return np;
+        }
+        if (p.getClass() == Queen.class) {
+            Queen np = new Queen(p.rank, p.file, p.color);
+            np.hasMoved = p.hasMoved;
+            return np;
+        }
+        if (p.getClass() == King.class) {
+            King np = new King(p.rank, p.file, p.color);
+            np.hasMoved = p.hasMoved;
+            return np;
+        }
+        if (p.getClass() == BlankSquare.class) {
+            return new BlankSquare(p.rank, p.file, p.color);
+        }
+        throw new IllegalArgumentException("Unknown piece type");
     }
 
     public void print(){
